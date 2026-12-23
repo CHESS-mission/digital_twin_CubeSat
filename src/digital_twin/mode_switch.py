@@ -163,18 +163,18 @@ class ModeSwitch:
             raise ValueError("the operating mode follows the flight software")
         self.operating_mode = mode
 
-    def follow_mode(self, mode: int) -> None:
+    def follow_mode(self, mode: int | None) -> None:
         """
         Take the operating mode from the flight software instead of the own switch algorithm.
 
         The mode is held until the next call; the own algorithm, safe flags included, is not used
-        again until the next start of the simulation.
+        until ``None`` gives it back.
 
         Args:
             mode (int): 0 (idle/charging), 1 (measurement), 2 (safe) or 3 (communication: X-band
-                while a ground station is visible, UHF otherwise).
+                while a ground station is visible, UHF otherwise); None to stop following.
         """
-        if type(mode) is not int or not 0 <= mode <= 3:
+        if mode is not None and (type(mode) is not int or not 0 <= mode <= 3):
             raise ValueError(f"cannot follow mode {mode!r}")
         self.followed_mode = mode
 

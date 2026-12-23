@@ -67,9 +67,16 @@ class FollowModeTest(unittest.TestCase):
         self.assertEqual(self.step(), CHARGE)
 
     def test_invalid_modes_are_refused(self) -> None:
-        for mode in (4, -1, "COM", True, 1.0, None):
+        for mode in (4, -1, "COM", True, 1.0):
             self.assertFalse(self.send("follow_mode", mode), mode)
         self.assertEqual(self.step(safe_flag=True), SAFE)
+
+    def test_released_mode_gives_the_own_logic_back(self) -> None:
+        self.send("follow_mode", SAFE)
+        self.assertEqual(self.step(), SAFE)
+        self.assertTrue(self.send("follow_mode", None))
+        self.assertEqual(self.step(), CHARGE)
+        self.assertTrue(self.send("set_mode", UHF))
 
     def test_without_follow_mode_nothing_changes(self) -> None:
         self.assertTrue(self.send("set_mode", SAFE))
