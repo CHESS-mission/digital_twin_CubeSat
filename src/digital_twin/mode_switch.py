@@ -14,6 +14,8 @@ class ModeSwitch:
         print("Initializing the mode switch algorithm...") if verbose else None
         self.mode_dict = mode_dict
         self.operating_mode = init_mode
+        # Mode set from outside (see follow_mode); None: the spacecraft chooses its own mode
+        self.followed_mode: int | None = None
 
     def print_operating_mode(self) -> str:
         """Return the human-readable description of the current operating mode."""
@@ -43,7 +45,11 @@ class ModeSwitch:
             measurement_session (bool): Indicates whether a measurement session can be started.
             safe_flag (bool): Indicates whether a safe flag has been raised.
         """
-        if safe_flag:
+        if self.followed_mode is not None:
+            # X-band points at a ground station: only possible while one is visible
+            xband = self.followed_mode == 3 and com_window
+            self.operating_mode = 4 if xband else self.followed_mode
+        elif safe_flag:
             self.operating_mode = 2
         else:
             match self.operating_mode:
@@ -153,5 +159,22 @@ class ModeSwitch:
                 self.operating_mode = 4  # Stay in x-band
     def set_mode(self, mode: int) -> None:
         """Directly set the operating mode (used for commands)."""
+        if self.followed_mode is not None:
+            raise ValueError("the operating mode follows the flight software")
         self.operating_mode = mode
+
+    def follow_mode(self, mode: int) -> None:
+        """
+        Take the operating mode from the flight software instead of the own switch algorithm.
+
+        The mode is held until the next call; the own algorithm, safe flags included, is not used
+        again until the next start of the simulation.
+
+        Args:
+            mode (int): 0 (idle/charging), 1 (measurement), 2 (safe) or 3 (communication: X-band
+                while a ground station is visible, UHF otherwise).
+        """
+        if type(mode) is not int or not 0 <= mode <= 3:
+            raise ValueError(f"cannot follow mode {mode!r}")
+        self.followed_mode = mode
 

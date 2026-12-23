@@ -30,6 +30,10 @@ class CommandProcessor:
                 self.simulation.switch_algo.set_mode(params["mode"])
                 return True, f"Mode set to {params['mode']}"
             
+            elif command_name == "follow_mode":
+                self.simulation.switch_algo.follow_mode(params["mode"])
+                return True, f"Following mode {params['mode']}"
+            
             elif command_name == "uplink_safe_mode":
                 self.simulation.spacecraft.get_telecom().add_uplink_safe_mode(params)
                 return True, f"Uplink safe mode commands added: {params}"
