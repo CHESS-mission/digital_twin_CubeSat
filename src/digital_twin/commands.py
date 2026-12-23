@@ -34,6 +34,10 @@ class CommandProcessor:
                 self.simulation.spacecraft.get_telecom().add_uplink_safe_mode(params)
                 return True, f"Uplink safe mode commands added: {params}"
             
+            elif command_name == "set_battery_level":
+                self.simulation.spacecraft.get_eps().set_external_battery_level(params["battery_wh"])
+                return True, f"Battery level set to {params['battery_wh']} Wh"
+            
             else:
                 raise ValueError(f"Unknown command: {command_name}")
                 

@@ -264,6 +264,9 @@ class Eps(SubSystem):
         self.power_generation_last_step = 0.0 * (u.W)
         self.solar_cells_efficiency_last_step = self.solar_panels.panels_efficiency * u.dimensionless_unscaled
 
+        # True once a battery level has been received from outside (see set_external_battery_level)
+        self.external_battery = False
+
         self.safe_flag = False if params["init_safe_flag"] == "false" else True
 
     def update(
@@ -334,8 +337,12 @@ class Eps(SubSystem):
         mode: int,
         t: int
     ) -> None:
-        """Update the battery level based on power consumption and generation."""
-        self.battery_level -= power_consumed * delta_t
+        """Update the battery level based on power consumption and generation.
+
+        With an external battery, both powers are computed but the level stays the one received.
+        """
+        external_level = self.battery_level if self.external_battery else None
+        self.battery_level = self.battery_level - power_consumed * delta_t
         self.power_consumption_last_step = power_consumed
 
         # # Only charge if we are not above the battery max threshold (usually 80% of total capacity)
@@ -349,7 +356,8 @@ class Eps(SubSystem):
         #     self.power_generation_last_step = 0.0 * (u.W)
         
         
-        if self.battery_level < self.max_battery:
+        level = external_level if external_level is not None else self.battery_level
+        if level < self.max_battery:
             power_generated, efficiency = self.solar_panels.compute_power_generated_variable_cells(
                 eclipse_status, attitude, r_earth_sun, r_earth_sat, gs_coords, mode, delta_t, t
             )
@@ -364,6 +372,24 @@ class Eps(SubSystem):
             self.battery_level = copy.deepcopy(self.energy)
         if self.battery_level < 0.0 * (u.W * u.s):
             self.battery_level = 0.0 * (u.W * u.s)
+
+        if external_level is not None:
+            self.battery_level = external_level
+
+    def set_external_battery_level(self, wh: float) -> None:
+        """
+        Take the battery level from another simulator instead of the own energy balance.
+
+        The own balance is not used again until the next start of the simulation.
+
+        Parameters:
+            wh (float): Battery energy [Wh], between 0 and the total energy.
+        """
+        level = (float(wh) * (u.W * u.hour)).to(u.W * u.s)
+        if not 0.0 * (u.W * u.s) <= level <= self.energy:
+            raise ValueError(f"battery level out of range: {wh} Wh")
+        self.battery_level = level
+        self.external_battery = True
 
     def __str__(self) -> str:
         """Return a string representation of the EPS subsystem."""
