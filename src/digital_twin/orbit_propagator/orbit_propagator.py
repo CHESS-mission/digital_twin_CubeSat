@@ -227,7 +227,8 @@ class OrbitPropagator:
 
     def calculate_eclipse_status(self) -> tuple[bool, Quantity["length"]]:
         """Calculates if the satellite receives light from the sun.
-        If the return value is negative, the satellite is in eclipse and does not receive sunlight.
+        The shadow function of poliastro is positive in the shadow of the Earth, but also on the
+        opposite side, facing the Sun: the satellite must also be behind the Earth.
         """
         # Taking into account umbra and penumbra for now
         epoch = self.current_orbit.epoch
@@ -248,11 +249,8 @@ class OrbitPropagator:
             umbra=True,
         )
 
-        if eclipse <= 0:
-            return True, r_sec * u.km
-        else:
-            return False, r_sec * u.km
-        # If <= 0, the satellite is in eclipse and doesn't get sunlight
+        behind_earth = np.dot(np.ravel(r), np.ravel(r_sec)) < 0
+        return bool(eclipse >= 0 and behind_earth), r_sec * u.km
 
     def update_rho(self, position: np.ndarray) -> None:
         """Update air density using the atmosphere model.
